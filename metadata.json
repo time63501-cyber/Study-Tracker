@@ -1,0 +1,6 @@
+{
+  "name": "Goutham Study Tracker",
+  "description": "A clean, minimalist study session tracking tool, Obsidian-style notes, and real-time analytical research dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

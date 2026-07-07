@@ -10,9 +10,11 @@ import confetti from 'canvas-confetti';
 
 interface StudyFormProps {
   onSuccessSubmit: () => void;
+  initialEntry?: import('../types').StudyEntry;
+  onCancelEdit?: () => void;
 }
 
-export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
+export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit }: StudyFormProps) {
   const [formData, setFormData] = useState<Partial<StudyEntry>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'draft' | 'saved' | 'cleared'>('idle');
@@ -27,6 +29,15 @@ export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
     }
   }, []);
 
+  // Apply initialEntry when prop changes (edit mode)
+  useEffect(() => {
+    if (initialEntry) {
+      setFormData(initialEntry);
+      saveFormDraft(initialEntry);
+      setSaveStatus('draft');
+    }
+  }, [initialEntry]);
+
   // Save draft on every change
   const updateField = (field: keyof StudyEntry, value: any) => {
     const updated = { ...formData, [field]: value };
@@ -37,12 +48,37 @@ export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
       updated.end_time = currentTime;
     }
 
+    // If user edits start_time manually, update timing of day
+    if (field === 'start_time') {
+      try {
+        const parts = String(value).split(':');
+        const hour = parseInt(parts[0], 10);
+        updated.day = getTimingOfDay(isNaN(hour) ? new Date().getHours() : hour);
+      } catch {
+        // ignore
+      }
+    }
+
     setFormData(updated);
     saveFormDraft(updated);
     
     setSaveStatus('draft');
     const timer = setTimeout(() => setSaveStatus('idle'), 1500);
     return () => clearTimeout(timer);
+  };
+
+  const toTimeInputValue = (time?: string) => {
+    if (!time) return '';
+    const m = time.match(/^(\d{2}):(\d{2})/);
+    if (m) return `${m[1]}:${m[2]}`;
+    return '';
+  };
+
+  const fromTimeInputValue = (val: string) => {
+    if (!val) return '';
+    // ensure seconds are present
+    if (/^\d{2}:\d{2}$/.test(val)) return `${val}:00`;
+    return val;
   };
 
   const getTimingOfDay = (hour: number): string => {
@@ -179,6 +215,18 @@ export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
           >
             <RotateCcw size={16} />
           </button>
+          {initialEntry && (
+            <button
+              onClick={() => {
+                if (onCancelEdit) onCancelEdit();
+              }}
+              type="button"
+              className="p-2 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all text-neutral-400 hover:text-yellow-400 cursor-pointer"
+              title="Cancel edit and return"
+            >
+              Cancel Edit
+            </button>
+          )}
         </div>
       </div>
 
@@ -200,7 +248,16 @@ export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
               <Play size={20} className="text-neutral-600" />
             </div>
             <label className="block text-xs font-medium text-neutral-500 uppercase tracking-wider mb-1">Start Time</label>
-            <div className="text-sm font-semibold font-mono text-neutral-200">{formData.start_time || 'Auto-Generating'}</div>
+            {initialEntry ? (
+              <input
+                type="time"
+                value={toTimeInputValue(formData.start_time)}
+                onChange={(e) => updateField('start_time', fromTimeInputValue(e.target.value))}
+                className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-sm font-mono text-neutral-200"
+              />
+            ) : (
+              <div className="text-sm font-semibold font-mono text-neutral-200">{formData.start_time || 'Auto-Generating'}</div>
+            )}
             <span className="text-[10px] text-neutral-600 block mt-1">Automatically set</span>
           </div>
 
@@ -209,16 +266,25 @@ export default function StudyForm({ onSuccessSubmit }: StudyFormProps) {
               <Clock size={20} />
             </div>
             <label className="block text-xs font-medium text-neutral-500 uppercase tracking-wider mb-1">End Time</label>
-            <div className="text-sm font-semibold font-mono text-neutral-200">
-              {formData.end_time ? (
-                <span className="text-emerald-400 flex items-center gap-1.5 font-mono">
-                  {formData.end_time}
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                </span>
-              ) : (
-                <span className="text-neutral-500 italic text-xs">Awaiting remarks...</span>
-              )}
-            </div>
+            {initialEntry ? (
+              <input
+                type="time"
+                value={toTimeInputValue(formData.end_time)}
+                onChange={(e) => updateField('end_time', fromTimeInputValue(e.target.value))}
+                className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-sm font-mono text-neutral-200"
+              />
+            ) : (
+              <div className="text-sm font-semibold font-mono text-neutral-200">
+                {formData.end_time ? (
+                  <span className="text-emerald-400 flex items-center gap-1.5 font-mono">
+                    {formData.end_time}
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  </span>
+                ) : (
+                  <span className="text-neutral-500 italic text-xs">Awaiting remarks...</span>
+                )}
+              </div>
+            )}
             <span className="text-[10px] text-neutral-600 block mt-1">Captures when Remarks change</span>
           </div>
 

@@ -9,9 +9,10 @@ import { motion, AnimatePresence } from 'motion/react';
 
 interface EntriesListProps {
   refreshTrigger: number;
+  onEdit?: (entry: StudyEntry) => void;
 }
 
-export default function EntriesList({ refreshTrigger }: EntriesListProps) {
+export default function EntriesList({ refreshTrigger, onEdit }: EntriesListProps) {
   const [entries, setEntries] = useState<StudyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -19,7 +20,9 @@ export default function EntriesList({ refreshTrigger }: EntriesListProps) {
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [courseFilter, setCourseFilter] = useState<'All' | 'CA' | 'CFA' | 'Hobbies'>('All');
-  const [dateFilter, setDateFilter] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [localRefresh, setLocalRefresh] = useState(0);
 
   useEffect(() => {
@@ -62,17 +65,31 @@ export default function EntriesList({ refreshTrigger }: EntriesListProps) {
 
     const matchesCourse = courseFilter === 'All' || entry.course === courseFilter;
     
-    // Normalize date format (extract YYYY-MM-DD) to prevent timezone shifts and database format mismatches
-    const matchesDate = !dateFilter || (() => {
-      if (!entry.date) return false;
+    // Normalize entry date to YYYY-MM-DD
+    const entryDateStr = (() => {
+      if (!entry.date) return '';
       const match = entry.date.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (match) {
         const year = match[1];
         const month = match[2].padStart(2, '0');
         const day = match[3].padStart(2, '0');
-        return `${year}-${month}-${day}` === dateFilter;
+        return `${year}-${month}-${day}`;
       }
-      return entry.date.split('T')[0] === dateFilter;
+      return entry.date.split('T')[0] || '';
+    })();
+
+    const matchesDate = (() => {
+      if (!startDate) return true;
+      if (!entryDateStr) return false;
+      // If only startDate provided, match exact day
+      if (startDate && !endDate) {
+        return entryDateStr === startDate;
+      }
+      // If both provided, check inclusive range
+      if (startDate && endDate) {
+        return entryDateStr >= startDate && entryDateStr <= endDate;
+      }
+      return true;
     })();
 
     return matchesSearch && matchesCourse && matchesDate;
@@ -137,22 +154,56 @@ export default function EntriesList({ refreshTrigger }: EntriesListProps) {
               ))}
             </div>
 
-            {/* Date Input */}
-            <div className="relative flex items-center bg-neutral-950 rounded-2xl border border-neutral-800 px-3 py-1.5 text-neutral-400">
-              <Calendar size={14} className="mr-2 text-neutral-500" />
-              <input
-                type="date"
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="bg-transparent border-none text-xs text-neutral-200 focus:ring-0 focus:outline-none cursor-pointer"
-              />
-              {dateFilter && (
-                <button 
-                  onClick={() => setDateFilter('')}
-                  className="ml-2 text-[10px] text-red-400 hover:text-red-300 transition-colors"
+            {/* Date Range Picker */}
+            <div className="relative">
+              <div className="flex items-center bg-neutral-950 rounded-2xl border border-neutral-800 px-3 py-1.5 text-neutral-400">
+                <Calendar size={14} className="mr-2 text-neutral-500" />
+                <button
+                  onClick={() => setIsDatePickerOpen(prev => !prev)}
+                  className="text-xs text-neutral-200 hover:text-neutral-100"
                 >
-                  Clear
+                  {startDate || endDate ? (
+                    <span>{startDate}{endDate ? ` → ${endDate}` : ''}</span>
+                  ) : (
+                    <span>dd-mm-yyyy</span>
+                  )}
                 </button>
+
+                <button
+                  onClick={() => setLocalRefresh(prev => prev + 1)}
+                  className="ml-3 px-3 py-1.5 bg-neutral-950 rounded-xl text-[10px] text-neutral-300 hover:bg-neutral-900 transition-colors"
+                  title="Refresh logs"
+                >
+                  Refresh
+                </button>
+                {(startDate || endDate) && (
+                  <button
+                    onClick={() => { setStartDate(''); setEndDate(''); setLocalRefresh(prev => prev + 1); }}
+                    className="ml-2 text-[10px] text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {isDatePickerOpen && (
+                <div className="absolute z-20 mt-2 right-0 bg-neutral-900 border border-neutral-800 rounded-lg p-3 w-64 shadow-lg">
+                  <div className="text-xs text-neutral-400 mb-2">Select date range</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-neutral-500">Start</label>
+                      <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-2 py-1 bg-neutral-950 border border-neutral-800 rounded-md text-xs text-neutral-200" />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-neutral-500">End</label>
+                      <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full px-2 py-1 bg-neutral-950 border border-neutral-800 rounded-md text-xs text-neutral-200" />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2">
+                    <button onClick={() => setIsDatePickerOpen(false)} className="px-3 py-1 text-xs text-neutral-300 hover:text-neutral-100">Close</button>
+                    <button onClick={() => { setIsDatePickerOpen(false); setLocalRefresh(prev => prev + 1); }} className="px-3 py-1 bg-indigo-600 text-white rounded-md text-xs">Apply</button>
+                  </div>
+                </div>
               )}
             </div>
 
@@ -247,13 +298,26 @@ export default function EntriesList({ refreshTrigger }: EntriesListProps) {
                         <span title={`Body: ${entry.body_status}`}>{getBodyStatusEmoji(entry.body_status)}</span>
                       </div>
 
-                      <button
-                        onClick={(e) => handleDelete(entry.id, e)}
-                        className="p-2 bg-neutral-950 hover:bg-neutral-850 hover:text-red-400 rounded-xl transition-colors border border-neutral-800/60 cursor-pointer"
-                        title="Delete Session Log"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (onEdit) onEdit(entry);
+                          }}
+                          className="p-2 bg-neutral-950 hover:bg-neutral-850 rounded-xl transition-colors border border-neutral-800/60 cursor-pointer"
+                          title="Edit Session Log"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                        </button>
+
+                        <button
+                          onClick={(e) => handleDelete(entry.id, e)}
+                          className="p-2 bg-neutral-950 hover:bg-neutral-850 hover:text-red-400 rounded-xl transition-colors border border-neutral-800/60 cursor-pointer"
+                          title="Delete Session Log"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
 
                       <div className="text-neutral-500">
                         {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}

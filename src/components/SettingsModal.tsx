@@ -32,8 +32,13 @@ export default function SettingsModal({ isOpen, onClose, onLogout }: SettingsMod
 
   const handleSaveSupabase = (e: React.FormEvent) => {
     e.preventDefault();
-    if (supabaseUrl && supabaseKey) {
-      saveSupabaseKeys(supabaseUrl, supabaseKey);
+    const trimmedUrl = supabaseUrl.trim();
+    const trimmedKey = supabaseKey.trim();
+
+    if (trimmedUrl && trimmedKey) {
+      saveSupabaseKeys(trimmedUrl, trimmedKey);
+      setSupabaseUrl(trimmedUrl);
+      setSupabaseKey(trimmedKey);
       setIsConfigured(true);
       setSaveSuccess('supabase');
       setTimeout(() => setSaveSuccess(null), 3000);
@@ -187,7 +192,7 @@ ALTER TABLE obsidian_notes DISABLE ROW LEVEL SECURITY;
                 />
               </div>
 
-              <div className="flex space-x-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="submit"
                   className="px-4 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-950 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -208,6 +213,7 @@ ALTER TABLE obsidian_notes DISABLE ROW LEVEL SECURITY;
                   <span className="text-emerald-400 text-xs flex items-center animate-fade-in">Saved successfully!</span>
                 )}
               </div>
+              <p className="text-[11px] text-neutral-500">These credentials are stored locally in this browser, so you will not need to re-enter them on future visits.</p>
             </form>
           </div>
 

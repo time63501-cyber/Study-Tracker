@@ -21,6 +21,7 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [editingEntry, setEditingEntry] = useState<null | import('./types').StudyEntry>(null);
 
   // Check auth state on mount
   useEffect(() => {
@@ -142,14 +143,25 @@ export default function App() {
             className="w-full"
           >
             {activeTab === 'session' && (
-              <StudyForm onSuccessSubmit={() => {
-                triggerDataRefresh();
-                setActiveTab('logs');
-              }} />
+              <StudyForm
+                initialEntry={editingEntry || undefined}
+                onSuccessSubmit={() => {
+                  triggerDataRefresh();
+                  setEditingEntry(null);
+                  setActiveTab('logs');
+                }}
+                onCancelEdit={() => {
+                  setEditingEntry(null);
+                  setActiveTab('logs');
+                }}
+              />
             )}
 
             {activeTab === 'logs' && (
-              <EntriesList refreshTrigger={refreshTrigger} />
+              <EntriesList refreshTrigger={refreshTrigger} onEdit={(entry) => {
+                setEditingEntry(entry);
+                setActiveTab('session');
+              }} />
             )}
 
             {activeTab === 'dashboard' && (

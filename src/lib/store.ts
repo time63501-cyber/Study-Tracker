@@ -34,6 +34,33 @@ function setLocal<T>(key: string, value: T): void {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+function mergeById<T extends { id: string; created_at?: string; updated_at?: string }>(localItems: T[], remoteItems: T[]): T[] {
+  const byId = new Map<string, T>();
+
+  [...localItems, ...remoteItems].forEach((item) => {
+    if (!item?.id) return;
+
+    const existing = byId.get(item.id);
+    if (!existing) {
+      byId.set(item.id, item);
+      return;
+    }
+
+    const existingTime = new Date(existing.updated_at || existing.created_at || 0).getTime();
+    const incomingTime = new Date(item.updated_at || item.created_at || 0).getTime();
+
+    if (incomingTime > existingTime) {
+      byId.set(item.id, item);
+    }
+  });
+
+  return Array.from(byId.values()).sort((a, b) => {
+    const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
+    const timeB = new Date(b.updated_at || b.created_at || 0).getTime();
+    return timeB - timeA;
+  });
+}
+
 // Passcode and Auth Stores
 export function getStoredPasscode(): string {
   return localStorage.getItem(PASSCODE_KEY) || '0753'; // Default passcode
@@ -76,18 +103,20 @@ export function clearFormDraft(): void {
 // STUDY ENTRIES STORE
 export async function getEntries(): Promise<StudyEntry[]> {
   const supabase = getSupabaseClient();
-  
+  const cachedEntries = getLocal<StudyEntry[]>(ENTRIES_KEY, []);
+  if (typeof window !== 'undefined') console.debug('[store] getEntries - supabase client', !!supabase, 'cachedCount', cachedEntries.length);
+
   if (supabase) {
     try {
       const { data, error } = await supabase
         .from('study_entries')
         .select('*')
         .order('created_at', { ascending: false });
-        
+
       if (error) throw error;
-      
+
       if (data && data.length > 0) {
-        // Sync to local cache
+        if (typeof window !== 'undefined') console.debug('[store] getEntries - fetched from supabase rows:', data.length);
         const formattedData: StudyEntry[] = data.map((item: any) => ({
           id: item.id,
           date: item.date,
@@ -109,20 +138,19 @@ export async function getEntries(): Promise<StudyEntry[]> {
           remarks: item.remarks || '',
           created_at: item.created_at,
         }));
-        setLocal(ENTRIES_KEY, formattedData);
-        return formattedData;
-      } else if (data && data.length === 0) {
-        // If Supabase returned 0 rows successfully, this is the single source of truth.
-        setLocal(ENTRIES_KEY, []);
-        return [];
+
+        const mergedEntries = mergeById(cachedEntries, formattedData);
+        if (typeof window !== 'undefined') console.debug('[store] getEntries - merged entries count', mergedEntries.length);
+        setLocal(ENTRIES_KEY, mergedEntries);
+        return mergedEntries;
       }
     } catch (err) {
       console.warn('Supabase fetch failed, loading local entries:', err);
     }
   }
-  
-  // Return cached entries (or empty list)
-  return getLocal<StudyEntry[]>(ENTRIES_KEY, []);
+
+  if (typeof window !== 'undefined') console.debug('[store] getEntries - returning cached entries count', cachedEntries.length);
+  return cachedEntries;
 }
 
 export async function saveEntry(entry: StudyEntry): Promise<StudyEntry> {
@@ -153,11 +181,21 @@ export async function saveEntry(entry: StudyEntry): Promise<StudyEntry> {
 
   if (supabase) {
     try {
-      const { error } = await supabase
+      // Request Supabase to upsert and return the affected row(s).
+      const { data: upsertedData, error } = await supabase
         .from('study_entries')
-        .upsert(dbPayload);
+        .upsert(dbPayload, { onConflict: 'id' })
+        .select();
 
       if (error) throw error;
+
+      // If Supabase returned the upserted row, merge returned timestamps into our local entry
+      if (Array.isArray(upsertedData) && upsertedData.length > 0) {
+        const returned = upsertedData[0] as any;
+        // Prefer server-generated created_at/updated_at if present
+        if (returned.created_at) entry.created_at = returned.created_at;
+        if (returned.updated_at) (entry as any).updated_at = returned.updated_at;
+      }
     } catch (err) {
       console.error('Supabase write failed, keeping in local cache:', err);
     }
@@ -205,16 +243,17 @@ export async function deleteEntry(id: string): Promise<boolean> {
 // OBSIDIAN NOTES STORE
 export async function getNotes(): Promise<ObsidianNote[]> {
   const supabase = getSupabaseClient();
-  
+  const cachedNotes = getLocal<ObsidianNote[]>(NOTES_KEY, []);
+
   if (supabase) {
     try {
       const { data, error } = await supabase
         .from('obsidian_notes')
         .select('*')
         .order('updated_at', { ascending: false });
-        
+
       if (error) throw error;
-      
+
       if (data && data.length > 0) {
         const formattedNotes: ObsidianNote[] = data.map((item: any) => ({
           id: item.id,
@@ -225,19 +264,17 @@ export async function getNotes(): Promise<ObsidianNote[]> {
           created_at: item.created_at,
           updated_at: item.updated_at,
         }));
-        setLocal(NOTES_KEY, formattedNotes);
-        return formattedNotes;
-      } else if (data && data.length === 0) {
-        // If Supabase returned 0 rows successfully, this is the single source of truth.
-        setLocal(NOTES_KEY, []);
-        return [];
+
+        const mergedNotes = mergeById(cachedNotes, formattedNotes);
+        setLocal(NOTES_KEY, mergedNotes);
+        return mergedNotes;
       }
     } catch (err) {
       console.warn('Supabase fetch notes failed, using cached notes:', err);
     }
   }
-  
-  return getLocal<ObsidianNote[]>(NOTES_KEY, []);
+
+  return cachedNotes;
 }
 
 export async function saveNote(note: ObsidianNote): Promise<ObsidianNote> {
@@ -245,7 +282,7 @@ export async function saveNote(note: ObsidianNote): Promise<ObsidianNote> {
   
   if (supabase) {
     try {
-      const { error } = await supabase
+      const { data: upserted, error } = await supabase
         .from('obsidian_notes')
         .upsert({
           id: note.id,
@@ -255,9 +292,16 @@ export async function saveNote(note: ObsidianNote): Promise<ObsidianNote> {
           backlinks: note.backlinks,
           created_at: note.created_at || new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        });
+        })
+        .select();
 
       if (error) throw error;
+
+      if (Array.isArray(upserted) && upserted.length > 0) {
+        const returned = upserted[0] as any;
+        note.created_at = returned.created_at || note.created_at;
+        note.updated_at = returned.updated_at || note.updated_at;
+      }
     } catch (err) {
       console.error('Supabase write note failed:', err);
     }

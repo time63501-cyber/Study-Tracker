@@ -141,18 +141,18 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
         start_time: formData.start_time || new Date().toLocaleTimeString('en-US', { hour12: false }),
         end_time: formData.end_time || '',
         day: formData.day || 'Morning',
-        course: (formData.course || '') as 'CA' | 'CFA' | 'Hobbies' | '',
+        course: formData.course || '',
         subject: formData.subject || 'General Study',
         topic: formData.topic || 'Revision',
-        brain_function: (formData.brain_function || '') as 'Analytical' | 'Memorising' | '',
+        brain_function: formData.brain_function || '',
         getting_other_thoughts: formData.getting_other_thoughts || 'No',
         environment_disturbance: formData.environment_disturbance || 'None',
         mood: formData.mood || 'Focused',
         body_status: formData.body_status || 'Energetic',
-        writing_practice: (formData.writing_practice || '') as 'Yes' | 'No' | '',
-        laptop_book: (formData.laptop_book || '') as 'Laptop' | 'Book' | '',
-        motivated: (formData.motivated || '') as 'Yes' | 'No' | '',
-        target_achieved: (formData.target_achieved || '') as 'Yes' | 'No' | '',
+        writing_practice: formData.writing_practice || '',
+        laptop_book: formData.laptop_book || '',
+        motivated: formData.motivated || '',
+        target_achieved: formData.target_achieved || '',
         remarks: formData.remarks || '',
         created_at: formData.created_at || new Date().toISOString(),
       };
@@ -324,6 +324,13 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                value={formData.course || ''}
+                onChange={(e) => updateField('course', e.target.value)}
+                placeholder="Or type another course..."
+                className="w-full mt-3 px-4 py-3 bg-neutral-950 border border-neutral-850 rounded-xl text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/10 text-neutral-100 transition-all duration-200"
+              />
             </div>
 
             <div>
@@ -379,6 +386,13 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                value={formData.brain_function || ''}
+                onChange={(e) => updateField('brain_function', e.target.value)}
+                placeholder="Or type another brain function..."
+                className="w-full mt-3 px-4 py-3 bg-neutral-950 border border-neutral-850 rounded-xl text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/10 text-neutral-100 transition-all duration-200"
+              />
             </div>
 
             <div>
@@ -583,6 +597,13 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                value={formData.motivated || ''}
+                onChange={(e) => updateField('motivated', e.target.value)}
+                placeholder="Or type another motivation outcome..."
+                className="w-full mt-3 px-4 py-3 bg-neutral-950 border border-neutral-850 rounded-xl text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/10 text-neutral-100 transition-all duration-200"
+              />
             </div>
 
             <div>
@@ -603,6 +624,13 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                value={formData.target_achieved || ''}
+                onChange={(e) => updateField('target_achieved', e.target.value)}
+                placeholder="Or type another target result..."
+                className="w-full mt-3 px-4 py-3 bg-neutral-950 border border-neutral-850 rounded-xl text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/10 text-neutral-100 transition-all duration-200"
+              />
             </div>
           </div>
 

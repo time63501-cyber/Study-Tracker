@@ -4,18 +4,18 @@ export interface StudyEntry {
   start_time: string;        // Automatic
   end_time: string;          // Automatic (only on remarks input)
   day: string;               // Timing of the Day (Automatic: Morning/Afternoon/Evening/Night)
-  course: 'CA' | 'CFA' | 'Hobbies' | '';
+  course: string;
   subject: string;
   topic: string;             // Chapter name
-  brain_function: 'Analytical' | 'Memorising' | '';
+  brain_function: string;
   getting_other_thoughts: 'Yes' | 'No' | string;
   environment_disturbance: string; // TV/Notification/Mobile/Shouting etc.
   mood: 'Sad' | 'Happy' | 'Energetic' | 'Motivated' | string;
   body_status: 'Energetic' | 'Tired' | 'Sleepy' | 'Hungry' | string;
-  writing_practice: 'Yes' | 'No' | '';
-  laptop_book: 'Laptop' | 'Book' | '';
-  motivated: 'Yes' | 'No' | '';
-  target_achieved: 'Yes' | 'No' | '';
+  writing_practice: string;
+  laptop_book: string;
+  motivated: string;
+  target_achieved: string;
   remarks: string;
   created_at: string;
 }

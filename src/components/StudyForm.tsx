@@ -112,6 +112,7 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
       laptop_book: '',
       motivated: '',
       target_achieved: '',
+      break_time: 0,
       remarks: '',
       created_at: now.toISOString(),
     };
@@ -153,6 +154,7 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
         laptop_book: formData.laptop_book || '',
         motivated: formData.motivated || '',
         target_achieved: formData.target_achieved || '',
+        break_time: Number(formData.break_time) || 0,
         remarks: formData.remarks || '',
         created_at: formData.created_at || new Date().toISOString(),
       };
@@ -518,6 +520,18 @@ export default function StudyForm({ onSuccessSubmit, initialEntry, onCancelEdit 
                 value={['Energetic', 'Tired', 'Sleepy', 'Hungry'].includes(formData.body_status || '') ? '' : (formData.body_status || '')}
                 onChange={(e) => updateField('body_status', e.target.value)}
                 placeholder="Or type other custom physical state..."
+                className="w-full px-3 py-2 bg-neutral-950 border border-neutral-850 rounded-xl text-xs mt-2 text-neutral-200 focus:outline-none focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/10 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1">Break Time (minutes)</label>
+              <input
+                type="number"
+                min="0"
+                value={formData.break_time ?? 0}
+                onChange={(e) => updateField('break_time', Number(e.target.value))}
+                placeholder="e.g. 15"
                 className="w-full px-3 py-2 bg-neutral-950 border border-neutral-850 rounded-xl text-xs mt-2 text-neutral-200 focus:outline-none focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/10 transition-all duration-200"
               />
             </div>

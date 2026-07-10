@@ -7,6 +7,7 @@ export interface StudyEntry {
   course: string;
   subject: string;
   topic: string;             // Chapter name
+  break_time: number;
   brain_function: string;
   getting_other_thoughts: 'Yes' | 'No' | string;
   environment_disturbance: string; // TV/Notification/Mobile/Shouting etc.

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   Sparkles, BookOpen, Clock, BarChart3, FileText, Settings, 
-  Lock, Database, Check, ExternalLink, HelpCircle, GraduationCap
+  Lock, Database, Check, ExternalLink, HelpCircle, GraduationCap, Search, Sun, Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import PasscodeGate from './components/PasscodeGate';
@@ -21,6 +21,8 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [editingEntry, setEditingEntry] = useState<null | import('./types').StudyEntry>(null);
 
   // Check auth state on mount
@@ -28,7 +30,18 @@ export default function App() {
     setIsAuthenticated(isUserAuthenticated());
     const keys = getSupabaseKeys();
     setSupabaseConfigured(keys.isConfigured);
+
+    const storedTheme = window.localStorage.getItem('study_tracker_theme');
+    const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
+    const initialTheme = storedTheme === 'light' || (!storedTheme && prefersLight) ? 'light' : 'dark';
+    setTheme(initialTheme);
   }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('theme-light', theme === 'light');
+    document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+    window.localStorage.setItem('study_tracker_theme', theme);
+  }, [theme]);
 
   const handleAuthenticated = () => {
     setIsAuthenticated(true);
@@ -102,6 +115,19 @@ export default function App() {
             })}
           </nav>
 
+          <div className="flex-1 min-w-0">
+            <div className="relative w-full max-w-2xl mx-auto">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 w-4.5 h-4.5" />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search notes and study logs..."
+                className="w-full pl-11 pr-4 py-3 bg-neutral-950 border border-neutral-800 rounded-2xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/10 transition-all duration-200"
+              />
+            </div>
+          </div>
+
           {/* Action and Configuration Buttons */}
           <div className="flex items-center space-x-3 shrink-0">
             {/* Supabase Status Indicator */}
@@ -117,6 +143,15 @@ export default function App() {
               <Database size={11} className={supabaseConfigured ? 'animate-pulse' : ''} />
               <span>{supabaseConfigured ? 'CLOUD SYNCED' : 'LOCAL CACHE'}</span>
             </div>
+
+            {/* Theme Toggle */}
+            <button
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              className="p-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-850 rounded-xl text-neutral-400 hover:text-neutral-200 transition-colors cursor-pointer hover:border-neutral-700"
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
 
             {/* Settings Trigger */}
             <button
@@ -158,7 +193,7 @@ export default function App() {
             )}
 
             {activeTab === 'logs' && (
-              <EntriesList refreshTrigger={refreshTrigger} onEdit={(entry) => {
+              <EntriesList refreshTrigger={refreshTrigger} globalSearch={globalSearch} onEdit={(entry) => {
                 setEditingEntry(entry);
                 setActiveTab('session');
               }} />
@@ -169,7 +204,7 @@ export default function App() {
             )}
 
             {activeTab === 'notes' && (
-              <ObsidianNotes />
+              <ObsidianNotes globalSearch={globalSearch} />
             )}
           </motion.div>
         </AnimatePresence>

@@ -9,10 +9,11 @@ import { motion, AnimatePresence } from 'motion/react';
 
 interface EntriesListProps {
   refreshTrigger: number;
+  globalSearch?: string;
   onEdit?: (entry: StudyEntry) => void;
 }
 
-export default function EntriesList({ refreshTrigger, onEdit }: EntriesListProps) {
+export default function EntriesList({ refreshTrigger, globalSearch = '', onEdit }: EntriesListProps) {
   const [entries, setEntries] = useState<StudyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -58,10 +59,11 @@ export default function EntriesList({ refreshTrigger, onEdit }: EntriesListProps
 
   // Filter application
   const filteredEntries = entries.filter((entry) => {
+    const normalizedSearch = (searchTerm || globalSearch || '').toLowerCase();
     const matchesSearch = 
-      entry.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.topic.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (entry.remarks || '').toLowerCase().includes(searchTerm.toLowerCase());
+      entry.subject.toLowerCase().includes(normalizedSearch) ||
+      entry.topic.toLowerCase().includes(normalizedSearch) ||
+      (entry.remarks || '').toLowerCase().includes(normalizedSearch);
 
     const matchesCourse = courseFilter === 'All' || entry.course === courseFilter;
     
